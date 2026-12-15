@@ -1,88 +1,106 @@
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 
-class SimpleCard extends StatelessWidget {
-  final String image;
-  final String title;
-  final VoidCallback onTap;
-  final bool vertical;
+import 'theme/app_theme.dart';
 
-  const SimpleCard(
-      {required this.title, required this.image, required this.onTap, this.vertical = false});
+/// Small-caps section label with a short gold rule — the editorial
+/// section marker used across the app.
+class SectionLabel extends StatelessWidget {
+  final String text;
+  final Widget? trailing;
+
+  const SectionLabel(this.text, {super.key, this.trailing});
 
   @override
   Widget build(BuildContext context) {
-    Widget content1, content2, content;
-
-    if (vertical) {
-      content1 = SizedBox(
-        height: 150,
-        child: Image.asset(
-          image,
-          fit: BoxFit.contain,
+    final p = context.palette;
+    return Row(
+      children: [
+        Container(
+          width: 22,
+          height: 2,
+          decoration: BoxDecoration(
+            color: p.gold,
+            borderRadius: BorderRadius.circular(1),
+          ),
         ),
-      );
-
-      content2 = Text(title.tr(),
-          textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge);
-
-      content = Column(crossAxisAlignment: CrossAxisAlignment.center, children: [
-        Center(child: content1),
-        const SizedBox(height: 10),
-        Row(mainAxisSize: MainAxisSize.max, children: [Expanded(child: content2)])
-      ]);
-    } else {
-      content1 = SizedBox(
-        width: 100,
-        child: Image.asset(
-          image,
-          fit: BoxFit.contain,
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text.toUpperCase(),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: p.muted,
+                  letterSpacing: 1.6,
+                ),
+          ),
         ),
-      );
-
-      content2 =
-          Text(title, style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center);
-
-      content = Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [content1, const SizedBox(width: 10), Expanded(child: content2)]);
-    }
-
-    return Card(
-        elevation: 10.0,
-        child: GestureDetector(
-            behavior: HitTestBehavior.translucent,
-            onTap: onTap,
-            child: Padding(padding: const EdgeInsets.all(10.0), child: content)));
+        if (trailing != null) trailing!,
+      ],
+    );
   }
 }
 
+/// The standard content card used across the app.
 class CardWithTitle extends StatelessWidget {
   final String title;
   final Widget content;
+  final Widget? trailing;
 
-  const CardWithTitle({Key? key, required this.title, required this.content}) : super(key: key);
+  const CardWithTitle({Key? key, required this.title, required this.content, this.trailing})
+      : super(key: key);
 
   @override
-  Widget build(BuildContext context) => Card(
-      elevation: 10.0,
-      child: Padding(
-          padding: const EdgeInsets.all(10.0),
-          child: (title.isEmpty)
-              ? content
-              : Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
-                  GestureDetector(
-                      behavior: HitTestBehavior.opaque,
-                      child: Row(children: [
-                        Flexible(
-                            fit: FlexFit.tight,
-                            child: AutoSizeText(title.tr().toUpperCase(),
-                                maxLines: 1,
-                                minFontSize: 5,
-                                style: Theme.of(context).textTheme.labelLarge)),
-                      ])),
-                  const Divider(color: Colors.black),
-                  content
-                ])));
+  Widget build(BuildContext context) {
+    final p = context.palette;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.border),
+        boxShadow: [
+          BoxShadow(color: p.shadow, blurRadius: 18, offset: const Offset(0, 6)),
+        ],
+      ),
+      padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (title.isNotEmpty) ...[
+            SectionLabel(title.tr(), trailing: trailing),
+            const SizedBox(height: 12),
+          ],
+          content,
+        ],
+      ),
+    );
+  }
+}
+
+/// Plain surface card without a section label.
+class SectionCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  const SectionCard({Key? key, required this.child, this.padding = const EdgeInsets.all(18)})
+      : super(key: key);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Container(
+      decoration: BoxDecoration(
+        color: p.surface,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: p.border),
+        boxShadow: [
+          BoxShadow(color: p.shadow, blurRadius: 18, offset: const Offset(0, 6)),
+        ],
+      ),
+      padding: padding,
+      child: child,
+    );
+  }
 }

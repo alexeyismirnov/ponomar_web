@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:group_list_view/group_list_view.dart';
 
 import 'custom_list_tile.dart';
-import 'book_page_single.dart';
+import 'reading_panel.dart';
 import 'book_cell.dart';
 import 'ebook_model.dart';
 import 'book_model.dart';
@@ -31,7 +31,7 @@ class ZernaView extends StatelessWidget {
     return CustomListTile(
         title: model.title,
         subtitle: title,
-        onTap: () => BookPageSingle(title, builder: () => content).push(context));
+        onTap: () => ReadingPanel.show(context, title: title, builder: () => content));
   }
 
   @override

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 
 import 'custom_list_tile.dart';
-import 'book_page_single.dart';
+import 'reading_panel.dart';
 import 'book_cell.dart';
 import 'globals.dart';
 import 'extensions.dart';
@@ -36,8 +36,8 @@ class TaushevView extends StatelessWidget {
           return CustomListTile(
               title: data["subtitle"] as String,
               subtitle: author,
-              onTap: () => BookPageSingle(id, builder: () => BookCellText(data["text"] as String))
-                  .push(context));
+              onTap: () => ReadingPanel.show(context,
+                  title: id, builder: () => BookCellText(data["text"] as String)));
         } else {
           return null;
         }

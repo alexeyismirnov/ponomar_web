@@ -3,13 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:ponomar_web/bible_model.dart';
 
-import 'book_page_single.dart';
+import 'reading_panel.dart';
 import 'globals.dart';
 import 'config_param.dart';
 import 'custom_list_tile.dart';
 import 'pericope_model.dart';
 import 'extensions.dart';
-import 'clipboard.dart';
 
 class PericopeView extends StatefulWidget {
   final String str;
@@ -53,8 +52,8 @@ class _PericopeViewState extends State<PericopeView> {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Expanded(
-                        child: RichText(
-                      text: TextSpan(
+                        child: Text.rich(
+                      TextSpan(
                           text: "$title\n",
                           style: Theme.of(context).textTheme.bodyLarge!.copyWith(
                               fontWeight: FontWeight.bold, fontFamily: family, fontSize: fontSize)),
@@ -63,8 +62,7 @@ class _PericopeViewState extends State<PericopeView> {
                   ]));
 
               var bu = values[1] as BibleUtil;
-              content.add(CopyToClipboard(bu.getText(),
-                  child: RichText(text: TextSpan(children: bu.getTextSpan(context)))));
+              content.add(Text.rich(TextSpan(children: bu.getTextSpan(context))));
             }
 
             return Column(
@@ -106,6 +104,7 @@ class _ReadingViewState extends State<ReadingView> {
       child: CustomListTile(
           title: title,
           subtitle: subtitle,
-          onTap: () => BookPageSingle("Reading of the day".tr(),
-              builder: () => PericopeView(currentReading[0])).push(context)));
+          onTap: () => ReadingPanel.show(context,
+              title: "Reading of the day".tr(),
+              builder: () => PericopeView(currentReading[0]))));
 }

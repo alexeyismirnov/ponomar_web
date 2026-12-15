@@ -72,7 +72,7 @@ class _BibleChapterViewState extends State<BibleChapterView> {
     if (!_isLoaded) {
       return const Center(child: CircularProgressIndicator());
     }
-    return RichText(text: TextSpan(children: content!.getTextSpan(context)));
+    return Text.rich(TextSpan(children: content!.getTextSpan(context)));
   }
 
   @override

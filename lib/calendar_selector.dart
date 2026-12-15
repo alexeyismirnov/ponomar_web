@@ -13,32 +13,27 @@ class CalendarSelector extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SelectorDialog(title: 'calendar', content: [
-        ListTile(
-            dense: true,
-            title: Text('today'.tr(),
-                textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-            onTap: () {
-              final d = DateTime.now();
-              Navigator.pop(context, DateTime.utc(d.year, d.month, d.day));
-            }),
-        ListTile(
-            dense: true,
-            title: Text('monthly'.tr(),
-                textAlign: TextAlign.center, style: Theme.of(context).textTheme.titleLarge),
-            onTap: () {
+        SelectorOption(
+          icon: Icons.today_outlined,
+          label: 'today'.tr(),
+          onTap: () {
+            final d = DateTime.now();
+            Navigator.pop(context, DateTime.utc(d.year, d.month, d.day));
+          },
+        ),
+        SelectorOption(
+          icon: Icons.calendar_month_outlined,
+          label: 'monthly'.tr(),
+          onTap: () {
+            var dialog = Dialog(
+                backgroundColor: Colors.transparent,
+                insetPadding: const EdgeInsets.all(16),
+                child: MonthViewConfig(
+                    lang: context.languageCode,
+                    child: MonthInfoContainer(DateTime.utc(date.year, date.month, 1))));
 
-          var dialog = AlertDialog(
-              shape: const RoundedRectangleBorder(
-                  borderRadius: BorderRadius.all(Radius.circular(10.0))),
-              contentPadding: const EdgeInsets.all(5.0),
-              insetPadding: const EdgeInsets.all(0.0),
-              content: MonthViewConfig(
-                  lang: context.languageCode,
-                  child: MonthInfoContainer(DateTime.utc(date.year, date.month, 1))));
-
-          dialog.show(context).then((date) => Navigator.pop(context, date));
-
-
-            }),
+            dialog.show(context).then((date) => Navigator.pop(context, date));
+          },
+        ),
       ]);
 }

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'theme/app_theme.dart';
+
 import 'package:group_list_view/group_list_view.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:http/http.dart' as http;
@@ -88,7 +90,7 @@ class BibleUtil {
           style: Theme.of(context)
               .textTheme
               .bodyLarge!
-              .copyWith(color: Colors.red, fontSize: fontSize, fontFamily: family)));
+              .copyWith(color: Theme.of(context).extension<PonomarPalette>()!.feast, fontSize: fontSize, fontFamily: family)));
 
       if (isPsalm) {
         int idx = line.text.indexOf(".");
@@ -98,7 +100,7 @@ class BibleUtil {
             style: Theme.of(context)
                 .textTheme
                 .bodyLarge!
-                .copyWith(color: Colors.red, fontSize: fontSize, fontFamily: family)));
+                .copyWith(color: Theme.of(context).extension<PonomarPalette>()!.feast, fontSize: fontSize, fontFamily: family)));
 
         result.add(TextSpan(
             text: "${line.text.substring(idx + 2)}\n",

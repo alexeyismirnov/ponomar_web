@@ -8,7 +8,7 @@ import 'dart:convert';
 
 import 'church_calendar.dart';
 import 'custom_list_tile.dart';
-import 'book_page_single.dart';
+import 'reading_panel.dart';
 import 'globals.dart';
 import 'church_reading.dart';
 import 'book_cell.dart';
@@ -44,8 +44,8 @@ class FeofanViewState extends State<FeofanView> {
         child: CustomListTile(
             title: title.tr(),
             subtitle: subtitle,
-            onTap: () =>
-                BookPageSingle(title.tr(), builder: () => BookCellText(content)).push(context)));
+            onTap: () => ReadingPanel.show(context,
+                title: title.tr(), builder: () => BookCellText(content))));
   }
 
   Future<String> getFeofan(String id) async {

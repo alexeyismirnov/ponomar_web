@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 
 import 'config_param.dart';
+import 'card_view.dart';
+import 'theme/app_theme.dart';
 
 class FontSizeDialog extends StatefulWidget {
   @override
@@ -13,46 +15,61 @@ class FontSizeDialogState extends State<FontSizeDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+
     return AlertDialog(
-        contentPadding: const EdgeInsets.all(0.0),
-        content: Container(
-          width: MediaQuery.of(context).size.width * 0.5,
-          padding: const EdgeInsets.all(10.0),
-          child: Column(
-              mainAxisAlignment: MainAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Container(
-                    padding: const EdgeInsets.only(bottom: 20.0, top: 10.0),
-                    child: Row(
-                        mainAxisSize: MainAxisSize.max,
-                        mainAxisAlignment: MainAxisAlignment.start,
-                        children: <Widget>[
-                          Text('font_size'.tr(), style: Theme.of(context).textTheme.titleLarge)
-                        ])),
-                Slider(
-                  value: fontSize,
-                  min: 18.0,
-                  max: 26.0,
-                  divisions: 8,
-                  label: '${fontSize.round()}',
-                  onChanged: (double value) {
-                    setState(() => fontSize = value);
-                  },
+      contentPadding: const EdgeInsets.fromLTRB(20, 18, 20, 8),
+      content: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 340, minWidth: 260),
+        child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              SectionLabel('font_size'.tr()),
+              const SizedBox(height: 16),
+              Row(
+                children: [
+                  Text('A', style: TextStyle(fontSize: 15, color: p.muted, fontWeight: FontWeight.w600)),
+                  Expanded(
+                    child: Slider(
+                      value: fontSize,
+                      min: 18.0,
+                      max: 26.0,
+                      divisions: 8,
+                      label: '${fontSize.round()}',
+                      onChanged: (double value) {
+                        setState(() => fontSize = value);
+                      },
+                    ),
+                  ),
+                  Text('A', style: TextStyle(fontSize: 24, color: p.ink, fontWeight: FontWeight.w600)),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Aa Bb Вв 123',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontFamily: displayFont,
+                  fontSize: fontSize * 0.8,
+                  color: p.ink,
                 ),
-              ]),
-        ),
-        actions: <Widget>[
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.grey.shade300, padding: const EdgeInsets.all(10.0)),
-            child: Text('ОК',
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(color: Colors.black)),
+              ),
+            ]),
+      ),
+      actions: <Widget>[
+        Padding(
+          padding: const EdgeInsets.only(right: 8, bottom: 8),
+          child: FilledButton(
             onPressed: () {
               ConfigParam.fontSize.set(fontSize);
               Navigator.of(context).pop(null);
             },
-          )
-        ]);
+            child: const Text('OK'),
+          ),
+        ),
+      ],
+    );
   }
 }

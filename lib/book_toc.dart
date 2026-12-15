@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 
 import 'package:group_list_view/group_list_view.dart';
-import 'package:telegram_web_app/telegram_web_app.dart';
-
 import 'book_model.dart';
 import 'globals.dart';
 import 'book_page_multiple.dart';
 import 'extensions.dart';
+import 'card_view.dart';
 
 class _ChaptersView extends StatefulWidget {
   final BookPosition pos;
@@ -65,7 +64,6 @@ class _BookTOCState extends State<BookTOC> {
 
   Widget getContent() {
     var fontTitleOrig = Theme.of(context).textTheme.titleLarge!;
-    var fontLabelOrig = Theme.of(context).textTheme.labelLarge!;
 
     return NotificationListener<Notification>(
         onNotification: (n) {
@@ -90,7 +88,7 @@ class _BookTOCState extends State<BookTOC> {
                       dense: true,
                       child: model.hasChapters
                           ? Theme(
-                              data: ThemeData().copyWith(dividerColor: Colors.transparent),
+                              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
                               child: ExpansionTile(
                                   childrenPadding: const EdgeInsets.all(10),
                                   expandedAlignment: Alignment.topLeft,
@@ -108,10 +106,9 @@ class _BookTOCState extends State<BookTOC> {
                 },
                 groupHeaderBuilder: (BuildContext context, int section) =>
                     sections[section].isNotEmpty
-                        ? Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                            Text(sections[section].toUpperCase(), style: fontLabelOrig),
-                            const Divider(thickness: 1)
-                          ])
+                        ? Padding(
+                            padding: const EdgeInsets.only(top: 14, bottom: 2),
+                            child: SectionLabel(sections[section]))
                         : Container(),
                 separatorBuilder: (context, index) => const SizedBox(),
                 sectionSeparatorBuilder: (context, section) => const SizedBox(height: 15),
@@ -121,7 +118,6 @@ class _BookTOCState extends State<BookTOC> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        backgroundColor: TelegramWebApp.instance.backgroundColor,
         appBar: AppBar(
             elevation: 0.0,
             toolbarHeight: 50.0,

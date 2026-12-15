@@ -41,8 +41,21 @@ extension ShowWidget on Widget {
         builder: (context) => this,
       ));
 
-  Future<T?> show<T>(BuildContext context, {canDismiss = true}) =>
-      showDialog<T>(barrierDismissible: canDismiss, context: context, builder: (_) => this);
+  Future<T?> show<T>(BuildContext context, {canDismiss = true, bool? useRootNavigator}) {
+    // Prefer the nearest navigator when one is nested (e.g. reading side panel),
+    // otherwise dialogs open under that overlay and appear grayed-out / blocked.
+    final useRoot = useRootNavigator ??
+        identical(
+          Navigator.of(context, rootNavigator: false),
+          Navigator.of(context, rootNavigator: true),
+        );
+    return showDialog<T>(
+      barrierDismissible: canDismiss,
+      context: context,
+      useRootNavigator: useRoot,
+      builder: (_) => this,
+    );
+  }
 }
 
 extension ScreenDimensions on BuildContext {

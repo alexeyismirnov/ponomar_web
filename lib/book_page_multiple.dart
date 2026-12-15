@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:dots_indicator/dots_indicator.dart';
-import 'package:group_list_view/group_list_view.dart';
 
 import 'dart:math';
 
 import 'book_model.dart';
+import 'theme/app_theme.dart';
 import 'bible_model.dart';
 import 'book_page_single.dart';
 import 'book_cell.dart';
@@ -154,9 +154,11 @@ class _BookPageMultipleState extends State<BookPageMultiple> {
             child: DotsIndicator(
               dotsCount: dotsCount,
               position: min(dotsCount - 1, max(0, getDotsPosition(currentIndex))),
-              decorator: const DotsDecorator(
-                color: Colors.grey, // Inactive color
-                activeColor: Colors.grey,
+              decorator: DotsDecorator(
+                color: Theme.of(context).colorScheme.outlineVariant,
+                activeColor: context.palette.accent,
+                size: const Size(7, 7),
+                activeSize: const Size(9, 9),
               ),
             ),
           ),
@@ -177,18 +179,25 @@ class _BookPageMultipleState extends State<BookPageMultiple> {
             }
 
             String title = model.getTitle(bookPos[index]);
-            var text = snapshot.data;
+            var text = snapshot.data as String;
 
             if (model.contentType == BookContentType.html) {
+              final blocks = BookCellHTML.prepareBlocks(text);
               return BookPageSingle(title,
                   bookmark: model.getBookmark(bookPos[index]),
-                  builder: () => BookCellHTML(text, model),
+                  itemCount: blocks.length,
+                  itemBuilder: (context, i) => BookCellHTML.block(blocks[i], model),
                   padding: 5,
                   safeBottom: totalChapters == 1);
             } else {
+              final paras = BookCellText.splitParagraphs(text);
               return BookPageSingle(title,
                   bookmark: model.getBookmark(bookPos[index]),
-                  builder: () => BookCellText(text),
+                  itemCount: paras.length,
+                  itemBuilder: (context, i) => Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: BookCellText(paras[i]),
+                      ),
                   safeBottom: totalChapters == 1);
             }
           });

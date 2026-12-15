@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:quiver/time.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 
 import 'month_config.dart';
+import 'theme/app_theme.dart';
 
 class WeekdaysView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var config = MonthViewConfig.of(context)!;
+    final p = context.palette;
     var weekdays = <String>[];
 
     if (config.lang == 'en') {
@@ -23,24 +24,25 @@ class WeekdaysView extends StatelessWidget {
       weekdays = ["日", "一", "二", "三", "四", "五", "六"];
     }
 
-    Color? textColor =
-        config.sharing ? Colors.black : Theme.of(context).textTheme.titleLarge?.color;
+    // ru calendar starts on Monday (Sunday is the last column); en/zh start on Sunday.
+    final sundayIndex = config.lang == 'ru' ? 6 : 0;
 
     return Row(
         mainAxisSize: MainAxisSize.max,
         mainAxisAlignment: MainAxisAlignment.center,
-        children: weekdays
-            .map<Widget>((d) => SizedBox(
-                width: config.cellWidth,
-                height: 30,
-                child: AutoSizeText(d.toUpperCase(),
-                    maxLines: 1,
-                    minFontSize: 5,
-                    textAlign: TextAlign.center,
-                    style: config.shortLabels
-                        ? Theme.of(context).textTheme.titleLarge?.copyWith(color: textColor)
-                        : Theme.of(context).textTheme.labelMedium)))
-            .toList());
+        children: List.generate(weekdays.length, (i) {
+          final isSunday = i == sundayIndex;
+          return SizedBox(
+              width: config.cellWidth,
+              height: 26,
+              child: Center(
+                  child: Text(weekdays[i].toUpperCase(),
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: isSunday ? p.feast : p.muted,
+                            fontSize: 11,
+                            letterSpacing: 1.2,
+                          ))));
+        }));
   }
 }
 

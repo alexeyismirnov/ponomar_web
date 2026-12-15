@@ -5,6 +5,7 @@ import 'dart:convert';
 
 import 'custom_list_tile.dart';
 import 'troparion_view.dart';
+import 'reading_panel.dart';
 import 'globals.dart';
 import 'extensions.dart';
 import 'church_calendar.dart';
@@ -158,7 +159,9 @@ class TroparionWidget extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 5),
                 child: CustomListTile(
                     title: "troparia_kontakia".tr(),
-                    onTap: () => TroparionView(troparia).push(context)));
+                    onTap: () => ReadingPanel.show(context,
+                        title: "troparia_kontakia".tr(),
+                        builder: () => TropariaList(troparia))));
           }
         }
 

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:auto_size_text/auto_size_text.dart';
 
-import 'extensions.dart';
 import 'church_fasting.dart';
 import 'church_calendar.dart';
 import 'month_config.dart';
+import 'extensions.dart';
+import 'theme/app_theme.dart';
 
 class MonthViewCell extends StatelessWidget {
   final DateTime date;
@@ -13,6 +14,8 @@ class MonthViewCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var config = MonthViewConfig.of(context)!;
+    final p = context.palette;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final now = DateTime.now();
     final today = DateTime.utc(now.year, now.month, now.day);
@@ -20,71 +23,59 @@ class MonthViewCell extends StatelessWidget {
     return FutureBuilder<FastingModel>(
         future: ChurchFasting.forDate(date, context.languageCode),
         builder: (BuildContext context, AsyncSnapshot<FastingModel> snapshot) {
-          if (!snapshot.hasData) return Container();
+          final fasting = snapshot.data;
 
-          Color themeColor =
-              config.sharing ? Colors.black : Theme.of(context).textTheme.titleLarge!.color!;
+          final isGreatFeast = Cal.getGreatFeast(date).isNotEmpty;
+          final isSunday = date.weekday == DateTime.sunday;
+          final isToday = date == today && config.highlightToday;
 
-          final fasting = snapshot.data!;
+          final isFasting = fasting != null &&
+              fasting.type != FastingType.noFast &&
+              fasting.type != FastingType.noFastMonastic;
 
-          Color? textColor;
-          FontWeight fontWeight;
+          final Color? tint = (fasting != null && isFasting)
+              ? fasting.type.color.withValues(alpha: isDark ? 0.32 : 0.20)
+              : null;
 
-          if (Cal.getGreatFeast(date).isNotEmpty) {
-            fontWeight = FontWeight.bold;
-            textColor = Colors.red;
-          } else {
-            fontWeight = FontWeight.normal;
+          Color textColor = p.ink;
+          if (isGreatFeast || isSunday) textColor = p.feast;
 
-            textColor =
-                fasting.type == FastingType.noFast || fasting.type == FastingType.noFastMonastic
-                    ? themeColor
-                    : Colors.black;
-          }
-
-          if (date == today && config.highlightToday) {
-            textColor = Colors.white;
-          }
-
-          Widget content = Center(
-              child: AutoSizeText("${date.day}",
-                  maxLines: 1,
-                  minFontSize: 5,
-                  textAlign: TextAlign.center,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge!
-                      .copyWith(fontWeight: fontWeight, color: textColor)));
-
-          Widget wrapper;
-
-          if (date == today && config.highlightToday) {
-            wrapper = Container(
-                width: config.cellWidth,
-                height: config.cellHeight,
-                color: fasting.type.color,
-                child: Container(
-                    width: config.cellWidth,
-                    height: config.cellHeight,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: Colors.red,
-                    ),
-                    child: content));
-          } else {
-            wrapper = Container(
-                width: config.cellWidth,
-                height: config.cellHeight,
-                color: fasting.type.color,
-                child: content);
-          }
+          final dayText = AutoSizeText(
+            "${date.day}",
+            maxLines: 1,
+            minFontSize: 8,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontFamily: displayFont,
+              fontWeight: (isGreatFeast || isSunday) ? FontWeight.w700 : FontWeight.w600,
+              fontSize: 18,
+              color: isToday ? p.onAccent : textColor,
+            ),
+          );
 
           return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                Navigator.pop(context, date);
-              },
-              child: wrapper);
+            behavior: HitTestBehavior.opaque,
+            onTap: () => Navigator.pop(context, date),
+            // Footprint is exactly cellWidth x cellHeight so the Wrap grid stays aligned.
+            child: SizedBox(
+              width: config.cellWidth,
+              height: config.cellHeight,
+              child: Padding(
+                padding: const EdgeInsets.all(2),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: isToday ? p.accent : tint,
+                    borderRadius: BorderRadius.circular(12),
+                    border: isToday
+                        ? null
+                        : Border.all(color: tint == null ? Colors.transparent : p.border.withValues(alpha: 0.6)),
+                  ),
+                  alignment: Alignment.center,
+                  child: dayText,
+                ),
+              ),
+            ),
+          );
         });
   }
 }

@@ -1,11 +1,11 @@
 {
-    "name": "ponomar_web",
-    "short_name": "ponomar_web",
+    "name": "Ponomar — Orthodox Church Calendar",
+    "short_name": "Ponomar",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#F5F0E6",
+    "theme_color": "#F5F0E6",
+    "description": "Orthodox Church calendar: daily readings, saints, fasting days and troparia.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

@@ -1,16 +1,37 @@
-# ponomar_web
+# Ponomar — Orthodox Church Calendar
 
-A new Flutter project.
+Flutter web app (also runs as a Telegram Mini App) with the daily Orthodox
+calendar: date & old-style date, week/tone, feasts and their signs, fasting
+days, icons of the saints, reading of the day, lives of saints, troparia and
+kontakia, a monthly calendar, and a library (Bible, prayerbook, liturgical
+books).
 
-## Getting Started
+UI available in Russian, English and Traditional Chinese.
 
-This project is a starting point for a Flutter application.
+## Design
 
-A few resources to get you started if this is your first Flutter project:
+The UI is built on a small design system in `lib/theme/app_theme.dart`
+(parchment/oxblood/antique-gold palette, Cormorant Garamond for display type,
+Inter for UI text). The shell adapts to the form factor: a sidebar on wide
+screens, a floating bottom navigation bar on narrow screens (phones and the
+Telegram Mini App). Inside Telegram, the app follows the Telegram color
+scheme; standalone, it follows the system preference or the user's override
+(persisted).
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+Fonts in `assets/fonts/` are bundled from Google Fonts under the SIL Open
+Font License (see `assets/fonts/OFL-*.txt`).
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Develop
+
+```sh
+flutter pub get
+flutter run -d chrome
+```
+
+## Build
+
+```sh
+flutter build web --release
+```
+
+Output in `build/web/`. Deployed with Firebase Hosting (`firebase.json`).

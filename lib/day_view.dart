@@ -1,7 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:auto_size_text/auto_size_text.dart';
 import 'package:http/http.dart' as http;
 
 import 'dart:async';
@@ -25,7 +25,18 @@ import 'troparion_model.dart';
 import 'taushev.dart';
 import 'zerna.dart';
 import 'saints_lives.dart';
-import 'clipboard.dart';
+import 'theme/app_theme.dart';
+
+/// Scroll with wheel/trackpad/touch, but not mouse-drag — so dragging can
+/// extend text selection instead of panning the day view.
+class _DayViewScrollBehavior extends MaterialScrollBehavior {
+  @override
+  Set<PointerDeviceKind> get dragDevices => {
+        PointerDeviceKind.touch,
+        PointerDeviceKind.stylus,
+        PointerDeviceKind.trackpad,
+      };
+}
 
 class _FeastWidget extends StatelessWidget {
   final ChurchDay d;
@@ -36,39 +47,50 @@ class _FeastWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    final name = translate ? d.name.tr() : d.name;
+
     if (d.type == FeastType.great) {
       return Padding(
-          padding: const EdgeInsets.only(top: 5),
-          child: Row(children: [
-            SvgPicture.asset("assets/images/great.svg", height: 30),
+          padding: const EdgeInsets.only(top: 6, bottom: 2),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+            SvgPicture.asset("assets/images/great.svg", height: 26),
             const SizedBox(width: 10),
             Expanded(
-                child: Text(translate ? d.name.tr() : d.name,
-                    style: Theme.of(context).textTheme.titleLarge!.copyWith(color: Colors.red)))
+                child: Text(name,
+                    style: TextStyle(
+                      fontFamily: displayFont,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 19,
+                      height: 1.25,
+                      color: p.feast,
+                    )))
           ]));
     } else {
-      var textStyle =
-          style ?? Theme.of(context).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w500);
+      var textStyle = style ??
+          Theme.of(context).textTheme.titleMedium!.copyWith(fontWeight: FontWeight.w500);
 
       if (d.type.name != "none") {
-        Color signColor = Colors.red;
+        Color signColor = p.feast;
         if (d.type == FeastType.noSign || d.type == FeastType.sixVerse) {
-          signColor = Theme.of(context).textTheme.titleMedium!.color!;
+          signColor = p.muted;
         }
 
         return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 1, horizontal: 0),
-            child: RichText(
-                text: TextSpan(children: [
-              WidgetSpan(
-                  child: SvgPicture.asset("assets/images/${d.type.name.toLowerCase()}.svg",
-                      color: signColor, height: 15)),
-              TextSpan(text: translate ? d.name.tr() : d.name, style: textStyle)
-            ])));
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Padding(
+                padding: const EdgeInsets.only(top: 3),
+                child: SvgPicture.asset("assets/images/${d.type.name.toLowerCase()}.svg",
+                    colorFilter: ColorFilter.mode(signColor, BlendMode.srcIn), height: 13),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(name, style: textStyle)),
+            ]));
       } else {
         return Padding(
-            padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 0),
-            child: Text(translate ? d.name.tr() : d.name, style: textStyle));
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Text(name, style: textStyle));
       }
     }
   }
@@ -96,9 +118,6 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
   late PageController _controller;
   final ScrollController _scrollController = ScrollController();
 
-  final space10 = const SizedBox(height: 10);
-  final space5 = const SizedBox(height: 5);
-
   @override
   bool get wantKeepAlive => true;
 
@@ -124,150 +143,227 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
     const padding = 10;
 
     pageSize = (MediaQuery.of(context).size.width - 4 * padding) ~/ (itemWidth + 10);
+    if (pageSize < 1) pageSize = 1;
   }
 
-  Widget getDate() {
-    final df1 = DateFormat.yMMMMEEEEd(context.languageCode);
-    final df2 = DateFormat.yMMMMd(context.languageCode);
+  Widget _buildDateHero(BuildContext context) {
+    final p = context.palette;
+    final weekday = DateFormat('EEEE', context.languageCode).format(date);
+    final monthDay = DateFormat('d MMMM y', context.languageCode).format(date);
+    final oldStyle = DateFormat('d MMMM y', context.languageCode).format(dateOld);
 
-    var dateWidget = GestureDetector(
-        child: Row(
-            mainAxisSize: MainAxisSize.max,
-            mainAxisAlignment: MainAxisAlignment.start,
-            children: <Widget>[
-              const Icon(Icons.calendar_today, size: 30.0),
-              const SizedBox(width: 10),
-              Expanded(
+    return Semantics(
+      button: true,
+      label: '$monthDay',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: () {
+            CalendarSelector(date).show(context).then((newDate) {
+              if (newDate != null) {
+                DateChangedNotification(newDate).dispatch(context);
+              }
+            });
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.center,
+              children: [
+                // Day numeral block
+                Container(
+                  width: 84,
+                  height: 92,
+                  decoration: BoxDecoration(
+                    color: p.accent.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: p.accent.withValues(alpha: 0.25)),
+                  ),
+                  alignment: Alignment.center,
+                  child: Text(
+                    '${date.day}',
+                    style: TextStyle(
+                      fontFamily: displayFont,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 52,
+                      height: 1,
+                      color: p.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
                   child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      mainAxisAlignment: MainAxisAlignment.start,
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                    AutoSizeText(df1.format(date).capitalize(),
-                        textAlign: TextAlign.left,
-                        maxLines: 1,
-                        minFontSize: 5,
-                        style: Theme.of(context).textTheme.titleLarge),
-                    AutoSizeText("${df2.format(dateOld)} ${"old_style".tr()}",
-                        textAlign: TextAlign.left,
-                        maxLines: 1,
-                        minFontSize: 5,
-                        style: Theme.of(context).textTheme.titleMedium),
-                  ]))
-            ]),
-        onTap: () {
-          CalendarSelector(date).show(context).then((newDate) {
-            if (newDate != null) {
-              DateChangedNotification(newDate).dispatch(context);
-            }
-          });
-        });
-
-    return dateWidget;
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        weekday.toUpperCase(),
+                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                              color: p.gold,
+                              fontSize: 11,
+                              letterSpacing: 1.8,
+                            ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        monthDay,
+                        style: TextStyle(
+                          fontFamily: displayFont,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 26,
+                          height: 1.15,
+                          color: p.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '$oldStyle ${"old_style".tr()}',
+                        style: Theme.of(context)
+                            .textTheme
+                            .bodySmall
+                            ?.copyWith(color: p.muted),
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(Icons.calendar_month_outlined, size: 22, color: p.muted),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
-  Widget getDescription() {
+  Widget _buildWeekAndFeasts(BuildContext context) {
+    final p = context.palette;
     var list = [cal.getWeekDescription(date), cal.getToneDescription(date)];
-    var weekDescr = list.whereType<String>().join('; ');
+    var weekDescr = list.whereType<String>().join('  ·  ');
     var dayDescr = cal.getDayDescription(date);
-    // var greatFeasts = Cal.getGreatFeast(date);
 
-    List<Widget> feastWidgets = dayDescr.map((d) => _FeastWidget(d)).toList();
+    if (weekDescr.isEmpty && dayDescr.isEmpty) return const SizedBox.shrink();
 
     return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: (weekDescr.isNotEmpty
-                ? <Widget>[Text(weekDescr, style: Theme.of(context).textTheme.titleMedium)]
-                : <Widget>[]) +
-            feastWidgets);
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (weekDescr.isNotEmpty)
+          Text(weekDescr,
+              style: Theme.of(context)
+                  .textTheme
+                  .titleSmall
+                  ?.copyWith(color: p.muted, fontWeight: FontWeight.w600)),
+        if (weekDescr.isNotEmpty && dayDescr.isNotEmpty) const SizedBox(height: 8),
+        ...dayDescr.map((d) => _FeastWidget(d)),
+      ],
+    );
   }
 
-  Widget getFasting() => FutureBuilder<FastingModel>(
-      future: ChurchFasting.forDate(date, context.languageCode),
-      builder: (BuildContext context, AsyncSnapshot<FastingModel> snapshot) {
-        if (snapshot.hasData) {
+  Widget _buildFasting(BuildContext context) {
+    final p = context.palette;
+
+    return FutureBuilder<FastingModel>(
+        future: ChurchFasting.forDate(date, context.languageCode),
+        builder: (BuildContext context, AsyncSnapshot<FastingModel> snapshot) {
+          if (!snapshot.hasData) return const SizedBox(height: 44);
           final fasting = snapshot.data!;
 
-          List<InlineSpan> spans = [
-            TextSpan(
-                text: "${fasting.description.tr()}  ",
-                style: Theme.of(context).textTheme.titleMedium)
-          ];
+          String? comment = JSON.fastingComments[context.countryCode]?[fasting.description];
 
-          String? comment = JSON.fastingComments[context.countryCode]![fasting.description];
+          return Material(
+            color: Colors.transparent,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(12),
+              onTap: comment != null ? () => PopupComment(comment).show(context) : null,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 40,
+                      height: 40,
+                      decoration: BoxDecoration(
+                        color: p.surfaceAlt,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      alignment: Alignment.center,
+                      child: SvgPicture.asset("assets/images/${fasting.type.icon}", height: 24),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        fasting.description.tr(),
+                        style: Theme.of(context).textTheme.bodyLarge,
+                      ),
+                    ),
+                    if (comment != null)
+                      Icon(Icons.article_outlined, size: 20, color: p.accent),
+                  ],
+                ),
+              ),
+            ),
+          );
+        });
+  }
 
-          if (comment != null) {
-            spans.add(const WidgetSpan(
-              child: Icon(Icons.article_outlined, size: 25.0, color: Colors.red),
-            ));
-          }
+  Widget _buildIcons(BuildContext context) {
+    final p = context.palette;
 
-          return GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () {
-                if (comment != null) PopupComment(comment).show(context);
-              },
-              child: Row(children: [
-                SvgPicture.asset("assets/images/${fasting.type.icon}", height: 30),
-                const SizedBox(width: 10),
-                Expanded(child: RichText(text: TextSpan(children: spans)))
-              ]));
-        } else {
-          return Container();
-        }
-      });
-
-  Widget getIcons() => FutureBuilder<List<SaintIcon>>(
-      future: IconModel.fetch(date),
-      builder: (BuildContext context, AsyncSnapshot<List<SaintIcon>> snapshot) {
-        if (snapshot.hasData) {
+    return FutureBuilder<List<SaintIcon>>(
+        future: IconModel.fetch(date),
+        builder: (BuildContext context, AsyncSnapshot<List<SaintIcon>> snapshot) {
+          if (!snapshot.hasData) return const SizedBox.shrink();
           if (icons.isEmpty) {
             icons = List<SaintIcon>.from(snapshot.data!);
           }
+          if (icons.isEmpty) return const SizedBox.shrink();
 
           Widget iconPage(int page) {
             final newItems =
                 icons.sublist(page * pageSize, min((page + 1) * pageSize, icons.length));
 
-            final pageNotFull = page > 0 && (page + 1) * pageSize > icons.length;
-
             return Row(
                 mainAxisSize: MainAxisSize.max,
-                mainAxisAlignment:
-                    pageNotFull ? MainAxisAlignment.start : MainAxisAlignment.spaceAround,
-                children: [
-                  if (!pageNotFull) ...[const Spacer()],
-                  ...newItems
-                      .map<Widget>((s) => Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 0),
-                          child: GestureDetector(
-                              behavior: HitTestBehavior.opaque,
-                              onTap: () {
-                                if (context.languageCode == 'ru' && s.name.isNotEmpty) {
-                                  PopupComment(s.name).show(context);
-                                }
-                              },
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: newItems
+                    .map<Widget>((s) => Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: GestureDetector(
+                            behavior: HitTestBehavior.opaque,
+                            onTap: () {
+                              if (context.languageCode == 'ru' && s.name.isNotEmpty) {
+                                PopupComment(s.name).show(context);
+                              }
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: p.border),
+                                color: p.surfaceAlt,
+                              ),
+                              clipBehavior: Clip.antiAlias,
                               child: Image.asset(
                                 'assets/icons/${s.id}.jpg',
-                                height: 110.0,
-                                fit: BoxFit.contain,
-                              ))))
-                      .toList(),
-                  if (!pageNotFull) ...[const Spacer()],
-                ]);
+                                height: 104.0,
+                                width: 84,
+                                fit: BoxFit.cover,
+                              ),
+                            ))))
+                    .toList());
           }
 
-          return Container(
-              margin: const EdgeInsets.symmetric(vertical: 20.0),
-              height: 120.0,
-              child: PageView.builder(
-                  controller: _controller,
-                  itemCount: (icons.length - 1) ~/ pageSize + 1,
-                  itemBuilder: (BuildContext context, int index) => iconPage(index)));
-        } else {
-          return Container();
-        }
-      });
+          final pageCount = (icons.length - 1) ~/ pageSize + 1;
+
+          return SizedBox(
+            height: 112,
+            child: PageView.builder(
+                controller: _controller,
+                itemCount: pageCount,
+                itemBuilder: (BuildContext context, int index) => iconPage(index)),
+          );
+        });
+  }
 
   Future<List<Saint>> fetchSaints(DateTime d) async {
     final url = "https://$hostURL/saints/${context.countryCode}/${d.day}/${d.month}/${d.year}";
@@ -287,7 +383,7 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
     }
   }
 
-  Widget getReading() {
+  Widget _buildReading() {
     final reading = ChurchReading.forDate(date);
     List<Widget> content = [];
 
@@ -315,7 +411,7 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
     }
 
     if (context.languageCode != "zh") {
-      content.add(const SizedBox(height: 5));
+      content.add(const SizedBox(height: 4));
       content.add(TroparionWidget(date));
     }
 
@@ -328,54 +424,77 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
             children: content));
   }
 
-  Widget getSaints() => FutureBuilder<List<Saint>>(
-      future: fetchSaints(date),
-      builder: (BuildContext context, AsyncSnapshot<List<Saint>> snapshot) {
-        if (snapshot.hasData) {
+  Widget _buildSaints() {
+    return FutureBuilder<List<Saint>>(
+        future: fetchSaints(date),
+        builder: (BuildContext context, AsyncSnapshot<List<Saint>> snapshot) {
+          if (!snapshot.hasData) return const SizedBox.shrink();
+          final saints = List<Saint>.from(snapshot.data!);
+          if (saints.isEmpty) return const SizedBox.shrink();
+
           return CardWithTitle(
               title: "Memory of saints",
-              content: CopyToClipboard(
-                  List<Saint>.from(snapshot.data!).map((s) => s.name).join("\n"),
+              // One SelectionArea so drag can select across multiple saint lines.
+              // Reading rows stay clickable via SelectionContainer.disabled on tiles.
+              content: SelectionArea(
                   child: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      children: List<Saint>.from(snapshot.data!)
+                      children: saints
                           .map((s) => _FeastWidget(ChurchDay.fromSaint(s),
-                              style: Theme.of(context).textTheme.titleMedium, translate: false))
+                              style: Theme.of(context).textTheme.bodyLarge, translate: false))
                           .toList())));
-        } else {
-          return Container();
-        }
-      });
+        });
+  }
 
   @override
   Widget build(BuildContext context) {
     super.build(context); // Required for AutomaticKeepAliveClientMixin
 
-    return SingleChildScrollView(
+    final p = context.palette;
+    final weekAndFeasts = _buildWeekAndFeasts(context);
+
+    return ScrollConfiguration(
+      behavior: _DayViewScrollBehavior(),
+      child: Scrollbar(
         controller: _scrollController,
-        child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CardWithTitle(
-                  title: "",
-                  content: Column(
+        child: SingleChildScrollView(
+            controller: _scrollController,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 780),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+                  child: Column(
                       mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        getDate(),
-                        space10,
-                        getDescription(),
-                        space10,
-                        getFasting(),
-                        space10,
-                        getIcons()
-                      ])),
-              space10,
-              getReading(),
-              space10,
-              getSaints()
-            ]));
+                        // Hero card: date, fasting, feasts, icons
+                        SectionCard(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _buildDateHero(context),
+                              Divider(height: 24, color: p.border),
+                              _buildFasting(context),
+                              if (weekAndFeasts is! SizedBox) ...[
+                                Divider(height: 24, color: p.border),
+                                weekAndFeasts,
+                              ],
+                              const SizedBox(height: 12),
+                              _buildIcons(context),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        SelectionContainer.disabled(child: _buildReading()),
+                        const SizedBox(height: 14),
+                        _buildSaints(),
+                      ]),
+                ),
+              ),
+            )),
+      ),
+    );
   }
 }

@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import 'extensions.dart';
-
 class MonthViewConfig extends StatefulWidget {
   final bool shortLabels;
   final bool sharing;
@@ -39,14 +37,15 @@ class MonthViewConfigState extends State<MonthViewConfig> {
   void didChangeDependencies() {
     super.didChangeDependencies();
 
-    final isTablet = widget.sharing ? false : context.isTablet;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isTablet = widget.sharing ? false : screenWidth >= 600;
 
     if (isTablet) {
-      cellWidth = 70.0;
-      containerWidth = 510.0;
+      cellWidth = 56.0;
+      containerWidth = 56.0 * 7;
     } else {
-      cellWidth = 40.0;
-      containerWidth = 300.0;
+      cellWidth = 44.0;
+      containerWidth = 44.0 * 7;
     }
 
     cellHeight = cellWidth;

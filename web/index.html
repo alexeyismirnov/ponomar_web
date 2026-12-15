@@ -18,23 +18,30 @@
 
   <meta charset="UTF-8">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Ponomar — Orthodox Church calendar: daily readings, saints, fasting days and troparia. Orthodox Calendar+ for the Church of Sts. Peter and Paul, Hong Kong.">
+  <meta name="theme-color" content="#F5F0E6" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16120E" media="(prefers-color-scheme: dark)">
 
   <!-- iOS meta tags & icons -->
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="ponomar_web">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Ponomar">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>ponomar_web</title>
+  <title>Ponomar — Orthodox Church Calendar</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>
   <script src="https://telegram.org/js/telegram-web-app.js" defer=""></script>
-  <script>window.scroll(0, window.document.body.scrollHeight);</script>
+  <script>
+    // Work around a scroll jump in Telegram Mini Apps.
+    if (window.Telegram && window.Telegram.WebApp) {
+      window.scroll(0, window.document.body.scrollHeight);
+    }
+  </script>
 </body>
 </html>

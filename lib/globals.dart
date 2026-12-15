@@ -62,6 +62,8 @@ class JSON {
         jsonDecode(await rootBundle.loadString("assets/translations/en-EN/reading.json")));
     bibleTrans['hk'] = Map<String, String>.from(
         jsonDecode(await rootBundle.loadString("assets/translations/zh-HK/reading.json")));
+    bibleTrans['cn'] = Map<String, String>.from(
+        jsonDecode(await rootBundle.loadString("assets/translations/zh-CN/reading.json")));
 
     fastingComments['ru'] = Map<String, String>.from(
         jsonDecode(await rootBundle.loadString("assets/translations/ru-RU/fasting.json")));
@@ -69,5 +71,7 @@ class JSON {
         jsonDecode(await rootBundle.loadString("assets/translations/en-EN/fasting.json")));
     fastingComments['hk'] = Map<String, String>.from(
         jsonDecode(await rootBundle.loadString("assets/translations/zh-HK/fasting.json")));
+    fastingComments['cn'] = Map<String, String>.from(
+        jsonDecode(await rootBundle.loadString("assets/translations/zh-CN/fasting.json")));
   }
 }
