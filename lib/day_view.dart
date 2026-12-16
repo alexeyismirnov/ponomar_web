@@ -25,16 +25,19 @@ import 'troparion_model.dart';
 import 'taushev.dart';
 import 'zerna.dart';
 import 'saints_lives.dart';
+import 'telegram_utils.dart';
 import 'theme/app_theme.dart';
 
-/// Scroll with wheel/trackpad/touch, but not mouse-drag — so dragging can
-/// extend text selection instead of panning the day view.
+/// Day-view scroll: allow touch/trackpad always. Mouse-drag is enabled inside
+/// Telegram (its WebView often reports fingers as mouse), and disabled
+/// elsewhere so drag can extend text selection instead of panning.
 class _DayViewScrollBehavior extends MaterialScrollBehavior {
   @override
   Set<PointerDeviceKind> get dragDevices => {
         PointerDeviceKind.touch,
         PointerDeviceKind.stylus,
         PointerDeviceKind.trackpad,
+        if (isTelegramMiniApp()) PointerDeviceKind.mouse,
       };
 }
 
@@ -152,87 +155,87 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
     final monthDay = DateFormat('d MMMM y', context.languageCode).format(date);
     final oldStyle = DateFormat('d MMMM y', context.languageCode).format(dateOld);
 
-    return Semantics(
-      button: true,
-      label: '$monthDay',
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () {
-            CalendarSelector(date).show(context).then((newDate) {
-              if (newDate != null) {
-                DateChangedNotification(newDate).dispatch(context);
-              }
-            });
-          },
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
+    void goToDate(DateTime newDate) {
+      DateChangedNotification(newDate).dispatch(context);
+    }
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Day numeral block
+          Container(
+            width: 84,
+            height: 92,
+            decoration: BoxDecoration(
+              color: p.accent.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: p.accent.withValues(alpha: 0.25)),
+            ),
+            alignment: Alignment.center,
+            child: Text(
+              '${date.day}',
+              style: TextStyle(
+                fontFamily: displayFont,
+                fontWeight: FontWeight.w700,
+                fontSize: 52,
+                height: 1,
+                color: p.accent,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                // Day numeral block
-                Container(
-                  width: 84,
-                  height: 92,
-                  decoration: BoxDecoration(
-                    color: p.accent.withValues(alpha: 0.08),
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: p.accent.withValues(alpha: 0.25)),
-                  ),
-                  alignment: Alignment.center,
-                  child: Text(
-                    '${date.day}',
-                    style: TextStyle(
-                      fontFamily: displayFont,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 52,
-                      height: 1,
-                      color: p.accent,
-                    ),
+                Text(
+                  weekday.toUpperCase(),
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: p.gold,
+                        fontSize: 11,
+                        letterSpacing: 1.8,
+                      ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  monthDay,
+                  style: TextStyle(
+                    fontFamily: displayFont,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 26,
+                    height: 1.15,
+                    color: p.ink,
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        weekday.toUpperCase(),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                              color: p.gold,
-                              fontSize: 11,
-                              letterSpacing: 1.8,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        monthDay,
-                        style: TextStyle(
-                          fontFamily: displayFont,
-                          fontWeight: FontWeight.w600,
-                          fontSize: 26,
-                          height: 1.15,
-                          color: p.ink,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        '$oldStyle ${"old_style".tr()}',
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodySmall
-                            ?.copyWith(color: p.muted),
-                      ),
-                    ],
-                  ),
+                const SizedBox(height: 3),
+                Text(
+                  '$oldStyle ${"old_style".tr()}',
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(color: p.muted),
                 ),
-                Icon(Icons.calendar_month_outlined, size: 22, color: p.muted),
               ],
             ),
           ),
-        ),
+          IconButton(
+            tooltip: 'today'.tr(),
+            icon: Icon(Icons.today_outlined, size: 22, color: p.muted),
+            onPressed: () {
+              final now = DateTime.now();
+              goToDate(DateTime.utc(now.year, now.month, now.day));
+            },
+          ),
+          IconButton(
+            tooltip: 'monthly'.tr(),
+            icon: Icon(Icons.calendar_month_outlined, size: 22, color: p.muted),
+            onPressed: () {
+              showMonthlyCalendar(context, date).then((newDate) {
+                if (newDate != null) goToDate(newDate);
+              });
+            },
+          ),
+        ],
       ),
     );
   }
@@ -245,18 +248,20 @@ class _DayViewState extends State<DayView> with AutomaticKeepAliveClientMixin {
 
     if (weekDescr.isEmpty && dayDescr.isEmpty) return const SizedBox.shrink();
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        if (weekDescr.isNotEmpty)
-          Text(weekDescr,
-              style: Theme.of(context)
-                  .textTheme
-                  .titleSmall
-                  ?.copyWith(color: p.muted, fontWeight: FontWeight.w600)),
-        if (weekDescr.isNotEmpty && dayDescr.isNotEmpty) const SizedBox(height: 8),
-        ...dayDescr.map((d) => _FeastWidget(d)),
-      ],
+    return SelectionArea(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (weekDescr.isNotEmpty)
+            Text(weekDescr,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleSmall
+                    ?.copyWith(color: p.muted, fontWeight: FontWeight.w600)),
+          if (weekDescr.isNotEmpty && dayDescr.isNotEmpty) const SizedBox(height: 8),
+          ...dayDescr.map((d) => _FeastWidget(d)),
+        ],
+      ),
     );
   }
 

@@ -54,8 +54,6 @@ class _AppShellState extends State<AppShell> {
 
   void _showFastingSettings() => FastingLevelDialog().show(context);
 
-  void _showLanguageSettings() => const LanguageDialog().show(context);
-
   @override
   Widget build(BuildContext context) {
     final p = context.palette;
@@ -79,7 +77,6 @@ class _AppShellState extends State<AppShell> {
               index: _index,
               onSelected: (i) => setState(() => _index = i),
               onSettings: _showFastingSettings,
-              onLanguage: _showLanguageSettings,
               showThemeToggle: !_inTelegram,
             ),
             VerticalDivider(width: 1, thickness: 1, color: p.border),
@@ -93,8 +90,7 @@ class _AppShellState extends State<AppShell> {
       backgroundColor: p.parchment,
       body: Column(
         children: [
-          if (!_inTelegram)
-            _TopBar(onSettings: _showFastingSettings, onLanguage: _showLanguageSettings),
+          if (!_inTelegram) _TopBar(onSettings: _showFastingSettings),
           Expanded(child: content),
         ],
       ),
@@ -175,7 +171,6 @@ class _Sidebar extends StatelessWidget {
   final int index;
   final ValueChanged<int> onSelected;
   final VoidCallback onSettings;
-  final VoidCallback onLanguage;
   final bool showThemeToggle;
 
   const _Sidebar({
@@ -183,7 +178,6 @@ class _Sidebar extends StatelessWidget {
     required this.index,
     required this.onSelected,
     required this.onSettings,
-    required this.onLanguage,
     required this.showThemeToggle,
   });
 
@@ -208,7 +202,12 @@ class _Sidebar extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: 16),
+          const Padding(
+            padding: EdgeInsets.only(left: 4),
+            child: LanguageFlagBar(flagSize: 20),
+          ),
+          const SizedBox(height: 28),
           for (var i = 0; i < destinations.length; i++)
             _SidebarItem(
               icon: destinations[i].icon,
@@ -220,17 +219,6 @@ class _Sidebar extends StatelessWidget {
           const Spacer(),
           Divider(color: p.border, height: 1),
           const SizedBox(height: 8),
-          _SidebarItem(
-            icon: Icons.language,
-            selectedIcon: Icons.language,
-            label: 'language'.tr(),
-            selected: false,
-            trailing: Text(
-              AppLocales.nativeName(context.locale),
-              style: Theme.of(context).textTheme.labelMedium?.copyWith(color: p.muted),
-            ),
-            onTap: onLanguage,
-          ),
           _SidebarItem(
             icon: Icons.tune_outlined,
             selectedIcon: Icons.tune,
@@ -251,7 +239,6 @@ class _SidebarItem extends StatelessWidget {
   final String label;
   final bool selected;
   final VoidCallback onTap;
-  final Widget? trailing;
 
   const _SidebarItem({
     required this.icon,
@@ -259,7 +246,6 @@ class _SidebarItem extends StatelessWidget {
     required this.label,
     required this.selected,
     required this.onTap,
-    this.trailing,
   });
 
   @override
@@ -290,7 +276,6 @@ class _SidebarItem extends StatelessWidget {
                         ),
                   ),
                 ),
-                if (trailing != null) ...[trailing!, const SizedBox(width: 8)],
                 if (selected)
                   Container(
                     width: 6,
@@ -330,8 +315,7 @@ class _ThemeToggleItem extends StatelessWidget {
 
 class _TopBar extends StatelessWidget {
   final VoidCallback onSettings;
-  final VoidCallback onLanguage;
-  const _TopBar({required this.onSettings, required this.onLanguage});
+  const _TopBar({required this.onSettings});
 
   @override
   Widget build(BuildContext context) {
@@ -357,11 +341,8 @@ class _TopBar extends StatelessWidget {
             ),
           ),
           const Spacer(),
-          IconButton(
-            tooltip: 'language'.tr(),
-            icon: const Icon(Icons.language),
-            onPressed: onLanguage,
-          ),
+          const LanguageFlagBar(flagSize: 18),
+          const SizedBox(width: 4),
           ValueListenableBuilder<ThemeMode>(
             valueListenable: ThemeController.notifier,
             builder: (context, mode, _) {

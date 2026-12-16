@@ -3,7 +3,7 @@ import 'package:easy_localization/easy_localization.dart';
 
 import 'config_param.dart';
 import 'restart_widget.dart';
-import 'selector_dialog.dart';
+import 'theme/app_theme.dart';
 
 /// Supported UI locales. Asset folders are `ru-RU`, `en-EN`, `zh-HK`, `zh-CN`.
 class AppLocales {
@@ -15,7 +15,7 @@ class AppLocales {
   static const List<Locale> supported = [ru, en, zhHk, zhCn];
   static const Locale fallback = en;
 
-  /// Native name shown in the language picker (not translated).
+  /// Native name shown in tooltips (not translated).
   static String nativeName(Locale locale) {
     switch (locale.languageCode) {
       case 'ru':
@@ -24,6 +24,19 @@ class AppLocales {
         return locale.countryCode?.toUpperCase() == 'CN' ? '简体中文' : '繁體中文';
       default:
         return 'English';
+    }
+  }
+
+  /// Country / region flag emoji for the locale.
+  static String flagEmoji(Locale locale) {
+    final country = (locale.countryCode ?? '').toUpperCase();
+    switch (locale.languageCode) {
+      case 'ru':
+        return '🇷🇺';
+      case 'zh':
+        return country == 'CN' ? '🇨🇳' : '🇭🇰';
+      default:
+        return '🇬🇧';
     }
   }
 
@@ -112,36 +125,90 @@ class AppLocales {
     }
     await ensureInitialLocaleSaved();
   }
-}
 
-/// Language picker shown from the sidebar / top bar.
-class LanguageDialog extends StatelessWidget {
-  const LanguageDialog({super.key});
-
-  Future<void> _select(BuildContext context, Locale locale) async {
-    if (!AppLocales.same(context.locale, locale)) {
-      await context.setLocale(locale);
-      ConfigParam.langSelected.set(true);
-    }
+  /// Switch UI language and remount so calendar/content reloads for the locale.
+  static Future<void> select(BuildContext context, Locale locale) async {
+    if (AppLocales.same(context.locale, locale)) return;
+    await context.setLocale(locale);
+    await _saveLocale(locale);
     if (!context.mounted) return;
-    Navigator.of(context).pop();
     RestartWidget.restartApp(context);
   }
+}
+
+/// Compact row of country-flag buttons for language switching.
+class LanguageFlagBar extends StatelessWidget {
+  final double flagSize;
+  final MainAxisAlignment alignment;
+
+  const LanguageFlagBar({
+    super.key,
+    this.flagSize = 22,
+    this.alignment = MainAxisAlignment.start,
+  });
 
   @override
   Widget build(BuildContext context) {
     final current = context.locale;
-    return SelectorDialog(
-      title: 'language',
-      content: [
-        for (final locale in AppLocales.supported)
-          SelectorOption(
-            icon: Icons.language,
-            label: AppLocales.nativeName(locale),
-            selected: AppLocales.same(current, locale),
-            onTap: () => _select(context, locale),
+    return Row(
+      mainAxisAlignment: alignment,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < AppLocales.supported.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          _FlagButton(
+            locale: AppLocales.supported[i],
+            selected: AppLocales.same(current, AppLocales.supported[i]),
+            flagSize: flagSize,
+            onTap: () => AppLocales.select(context, AppLocales.supported[i]),
           ),
+        ],
       ],
+    );
+  }
+}
+
+class _FlagButton extends StatelessWidget {
+  final Locale locale;
+  final bool selected;
+  final double flagSize;
+  final VoidCallback onTap;
+
+  const _FlagButton({
+    required this.locale,
+    required this.selected,
+    required this.flagSize,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    return Tooltip(
+      message: AppLocales.nativeName(locale),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.circular(8),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 160),
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(8),
+              color: selected ? p.accent.withValues(alpha: 0.12) : Colors.transparent,
+              border: Border.all(
+                color: selected ? p.gold : p.border.withValues(alpha: 0.55),
+                width: selected ? 1.5 : 1,
+              ),
+            ),
+            child: Text(
+              AppLocales.flagEmoji(locale),
+              style: TextStyle(fontSize: flagSize, height: 1.1),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

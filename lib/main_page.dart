@@ -13,6 +13,9 @@ class MainPage extends StatefulWidget {
 class MainPageState extends State<MainPage> with WidgetsBindingObserver {
   int initialPage = 100000;
 
+  /// Survives [RestartWidget] remounts (language / fasting level changes).
+  static DateTime? _retainedDate;
+
   late DateTime date;
   late PageController _controller;
 
@@ -21,7 +24,7 @@ class MainPageState extends State<MainPage> with WidgetsBindingObserver {
     super.initState();
 
     _controller = PageController(initialPage: initialPage);
-    setDate(DateTime.now());
+    setDate(_retainedDate ?? DateTime.now());
 
     WidgetsBinding.instance.addObserver(this);
 
@@ -35,15 +38,22 @@ class MainPageState extends State<MainPage> with WidgetsBindingObserver {
   void setDate(DateTime d) {
     setState(() {
       date = DateTime.utc(d.year, d.month, d.day);
+      _retainedDate = date;
       if (_controller.hasClients) {
         initialPage = _controller.page!.round();
       }
     });
   }
 
+  void _retainVisibleDate(int pageIndex) {
+    final visible = date.add(Duration(days: pageIndex - initialPage));
+    _retainedDate = DateTime.utc(visible.year, visible.month, visible.day);
+  }
+
   @override
   Widget build(BuildContext context) => PageView.builder(
         controller: _controller,
+        onPageChanged: _retainVisibleDate,
         itemBuilder: (BuildContext context, int index) {
           final currentDate = date.add(Duration(days: index - initialPage));
           return NotificationListener<Notification>(
